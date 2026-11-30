@@ -1366,7 +1366,16 @@
         }
     }
 
-    // 4. Cập nhật các con số tính toán thống kê trên giao diện
+    // 4. Cập nhật ngay dòng hiện tại và các thẻ thống kê
+    const calc = calcRoomTotals(room);
+    const dienEl = document.getElementById(`room-dien-info-${room.id}`);
+    const nuocEl = document.getElementById(`room-nuoc-info-${room.id}`);
+    const totalEl = document.getElementById(`room-total-${room.id}`);
+
+    if (dienEl) dienEl.innerText = `(${calc.dienTieuThu}kwh: ${formatNumber(calc.pDien)}đ)`;
+    if (nuocEl) nuocEl.innerText = `(${calc.nuocTieuThu}m³: ${formatNumber(calc.pNuoc)}đ)`;
+    if (totalEl) totalEl.innerText = `${formatNumber(calc.tongCong)} đ`;
+
     updateGeneralStatsCards();
 }
 
@@ -1400,6 +1409,8 @@
 
             roomsInKhu.forEach(r => {
                 const calc = calcRoomTotals(r);
+                roomsInKhu.forEach(r => {
+                const calc = calcRoomTotals(r);
                 html += `
                     <tr class="hover:bg-slate-50/80 transition">
                         <td class="p-2.5 font-bold text-slate-800 whitespace-nowrap">${r.name}</td>
@@ -1425,7 +1436,7 @@
                                 <input type="number" value="${r.dienCu}" onchange="updateRoomProp('${r.id}', 'dienCu', this.value)" class="w-14 px-1.5 py-1 border rounded bg-white text-xs" title="Số cũ">
                                 <span class="text-slate-400">-</span>
                                 <input type="number" value="${r.dienMoi}" onchange="updateRoomProp('${r.id}', 'dienMoi', this.value)" class="w-14 px-1.5 py-1 border rounded bg-white text-xs" title="Số mới">
-                                <span class="text-[10px] text-slate-500 font-semibold">(${calc.dienTieuThu}kwh: ${formatNumber(calc.pDien)}đ)</span>
+                                <span id="room-dien-info-${r.id}" class="text-[10px] text-slate-500 font-semibold">(${calc.dienTieuThu}kwh: ${formatNumber(calc.pDien)}đ)</span>
                             </div>
                         </td>
                         <td class="p-2.5">
@@ -1433,13 +1444,13 @@
                                 <input type="number" value="${r.nuocCu}" onchange="updateRoomProp('${r.id}', 'nuocCu', this.value)" class="w-14 px-1.5 py-1 border rounded bg-white text-xs" title="Số cũ">
                                 <span class="text-slate-400">-</span>
                                 <input type="number" value="${r.nuocMoi}" onchange="updateRoomProp('${r.id}', 'nuocMoi', this.value)" class="w-14 px-1.5 py-1 border rounded bg-white text-xs" title="Số mới">
-                                <span class="text-[10px] text-slate-500 font-semibold">(${calc.nuocTieuThu}m³: ${formatNumber(calc.pNuoc)}đ)</span>
+                                <span id="room-nuoc-info-${r.id}" class="text-[10px] text-slate-500 font-semibold">(${calc.nuocTieuThu}m³: ${formatNumber(calc.pNuoc)}đ)</span>
                             </div>
                         </td>
                         <td class="p-2.5">
                             <input type="number" value="${r.tienKhac}" onchange="updateRoomProp('${r.id}', 'tienKhac', this.value)" class="w-20 px-2 py-1 border rounded bg-white text-xs" title="Hỗ trợ số âm">
                         </td>
-                        <td class="p-2.5 text-right font-bold text-emerald-700 text-sm whitespace-nowrap">
+                        <td id="room-total-${r.id}" class="p-2.5 text-right font-bold text-emerald-700 text-sm whitespace-nowrap">
                             ${formatNumber(calc.tongCong)} đ
                         </td>
                         <td class="p-2.5 text-center">
