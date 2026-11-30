@@ -603,9 +603,6 @@
                     </div>
                 </div>
 		
-
-
-
 		<div class="flex flex-wrap items-center justify-between pt-2 border-t border-slate-200 gap-2">
                         <div class="flex items-center gap-2">
                             <button onclick="toggleChonTatCaHeThong(true)" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition shadow-xs flex items-center gap-1.5">
@@ -634,25 +631,20 @@
 
         <!-- Tab Chốt Tháng -->
         <div id="tab-chot-thang" class="tab-content hidden space-y-6">
-            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-6">
-                <div class="flex justify-between items-center border-b border-slate-200 pb-4">
-                    <div>
-                        <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
-                            <i class="fa-solid fa-check-double text-emerald-600"></i> Hóa Đơn Chốt Tháng Đã Lưu
-                        </h2>
-                        <p class="text-xs text-slate-500">Các hóa đơn đơn giản chuyển từ tab Thanh toán (không chỉnh sửa được, có thể xóa)</p>
-                    </div>
-                    <div>
-                        <button onclick="xuatChotThangPDF()" class="bg-gradient-to-r from-amber-100 via-yellow-100 to-amber-200 hover:from-amber-200 hover:to-amber-300 text-amber-900 border border-amber-300/60 px-4 py-2 rounded-lg text-sm font-medium shadow-xs flex items-center gap-2 transition">
-                            <i class="fa-solid fa-file-pdf"></i> Xuất PDF Chốt Tháng
-                        </button>
-                    </div>
-                </div>
-
-                <div id="chotthang-list-container" class="space-y-6">
-                </div>
+    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-6">
+        <div class="flex justify-between items-center border-b border-slate-200 pb-4">
+            <div>
+                <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-check-double text-emerald-600"></i> Hóa Đơn Chốt Tháng Đã Lưu
+                </h2>
+                <p class="text-xs text-slate-500">Các hóa đơn chốt tháng chuyển từ tab Thanh Toán</p>
             </div>
         </div>
+
+        <div id="chotthang-list-container" class="space-y-6">
+        </div>
+    </div>
+</div>
 
     </main>
 
@@ -791,9 +783,8 @@
             },
             rooms: [],
             thanhToanTables: [
-                { shortTitle: 'CÔ4', title: 'Bảng B: Thanh Toán & Bàn Giao Cuối Tháng', rows: [] },
         	{ shortTitle: 'BÁC5, CHA', title: 'Bảng CD: Thanh Toán & Bàn Giao Cuối Tháng', rows: [] },
-        	{ shortTitle: 'NHÀ', title: 'Bảng A: Thanh Toán & Bàn Giao Cuối Tháng', rows: [] }
+		{ shortTitle: 'NHÀ', title: 'Bảng A: Thanh Toán & Bàn Giao Cuối Tháng', rows: [] },
             ],
             chotThangInvoices: []
         };
@@ -814,6 +805,7 @@
         async function loadLocalStorage() {
             try {
                 const { data: resGia } = await supabaseClient.from('cau_hinh_gia').select('*').eq('id', 1).single();
+
                 if (resGia) {
                     db.globalPrices = {
                         appPassword: resGia.app_password || "123456",
@@ -828,6 +820,7 @@
                 }
 
                 const { data: resPhong } = await supabaseClient.from('phong_trans_tro').select('*');
+
                 if (resPhong) {
                     db.rooms = resPhong.map(r => ({
                         id: r.id,
@@ -859,49 +852,125 @@
 
                 // Giữ nguyên các tiêu đề rút gọn (shortTitle) và tiêu đề dài (title) đã cấu hình
                 db.thanhToanTables = [
-                    { shortTitle: db.thanhToanTables[0]?.shortTitle || 'CÔ4', title: 'Bảng B: Thanh Toán & Bàn Giao Cuối Tháng', rows: [] },
-                    { shortTitle: db.thanhToanTables[1]?.shortTitle || 'BÁC5, CHA', title: 'Bảng CD: Thanh Toán & Bàn Giao Cuối Tháng', rows: [] },
-                    { shortTitle: db.thanhToanTables[2]?.shortTitle || 'NHÀ', title: 'Bảng A: Thanh Toán & Bàn Giao Cuối Tháng', rows: [] }
+                    { shortTitle: db.thanhToanTables[0]?.shortTitle || 'BÁC5, CHA', title: 'Bảng CD: Thanh Toán & Bàn Giao Cuối Tháng', rows: [] },
+                    { shortTitle: db.thanhToanTables[1]?.shortTitle || 'NHÀ', title: 'Bảng A: Thanh Toán & Bàn Giao Cuối Tháng', rows: [] }
                 ];
                 
                 if (resThanhToan) {
                     resThanhToan.forEach(row => {
-                        const idx = row.table_index;
-                        if (db.thanhToanTables[idx]) {
-                            db.thanhToanTables[idx].rows.push({
-                                id: row.id,
-                                noiDung: row.noi_dung,
-                                soTien: row.so_tien,
-                                thoiGian: row.thoi_gian,
-                                ghiChu: row.ghi_chu
-                            });
+                        // Bỏ qua dữ liệu của bảng CÔ4 cũ (table_index === 0)
+                        // Chuyển table_index 1 -> 0 (BÁC5, CHA) và 2 -> 1 (NHÀ)
+                        const idx = row.table_index - 1;
+                        if (idx >= 0 && db.thanhToanTables[idx]) {
+                            db.thanhToanTables[idx].rows.push(parseThanhToanRow(row, idx));
                         }
                     });
                 }
 
                 const { data: resInvoices } = await 	supabaseClient.from('hoa_don_chot_thang').select('*, 	chi_tiet_hoa_don(*)').order('id', { ascending: false });
+
                 if (resInvoices) {
                     db.chotThangInvoices = resInvoices.map(inv => ({
                         id: inv.id,
                         monthYear: inv.month_year,
                         grandTotal: inv.grand_total,
                         createdAt: inv.ngay_tao_chuoi,
-                        rows: (inv.chi_tiet_hoa_don || []).map(d => ({
-                            noiDung: d.noi_dung,
-                            soTien: d.so_tien,
-                            thoiGian: d.thoi_gian,
-                            ghiChu: d.ghi_chu
-                        }))
-                    }));
-                }
+                        rows: (inv.chi_tiet_hoa_don || []).map(d => {
+    const rawNote = d.ghi_chu || '';
+    const secMatch = rawNote.match(/^\[SEC:([^\]]+)\](.*)$/);
+    return {
+        noiDung: d.noi_dung,
+        soTien: d.so_tien,
+        thoiGian: d.thoi_gian,
+        ghiChu: secMatch ? secMatch[2] : rawNote,
+        section: secMatch ? secMatch[1] : 'B_II'
+    };
+})
+}));
+}
 
                 initGlobalInputs();
             } catch (err) {
                 console.error("Lỗi tải dữ liệu từ Supabase:", err);
             }
-            sortRoomsAlphabetically();
-            renderAllTabs();
+            await ensureBac5ChaFixedRows();
+	    sortRoomsAlphabetically();
+	    renderAllTabs();
         }
+
+	let dangKhoiTaoBac5 = false;
+async function ensureBac5ChaFixedRows() {
+    if (dangKhoiTaoBac5) return;
+    const tbl = db.thanhToanTables[0];
+    if (!tbl) return;
+
+    dangKhoiTaoBac5 = true;
+    try {
+        const today = getCurrentDateDDMMYYYY();
+
+        for (const tpl of BAC5_FIXED_TEMPLATES) {
+            const autoVal = tpl.autoKey ? getKhuCDItemTotal(tpl.autoKey) : tpl.soTien;
+            const matches = tbl.rows.filter(r =>
+                (r.isFixed && r.section === tpl.section && (
+                    (tpl.autoKey && r.autoKey === tpl.autoKey) ||
+                    (!tpl.autoKey && r.noiDung === tpl.noiDung)
+                )) || r.noiDung === tpl.noiDung
+            );
+
+            // Nếu lỡ bị trùng nhiều dòng giống nhau trên DB thì giữ lại dòng đầu tiên, xóa các dòng trùng phía sau
+            if (matches.length > 1) {
+                const duplicateIds = matches.slice(1).map(d => d.id).filter(Boolean);
+                if (duplicateIds.length > 0) {
+                    await supabaseClient.from('bang_thanh_toan').delete().in('id', duplicateIds);
+                    tbl.rows = tbl.rows.filter(r => !duplicateIds.includes(r.id));
+                }
+            }
+
+            const existing = matches[0];
+
+            if (!existing) {
+                const newRowObj = {
+                    section: tpl.section,
+                    isFixed: true,
+                    autoKey: tpl.autoKey || '',
+                    isManual: Boolean(tpl.isManual),
+                    noiDung: tpl.noiDung,
+                    soTien: autoVal,
+                    thoiGian: today,
+                    ghiChu: ''
+                };
+                const { data, error } = await supabaseClient
+                    .from('bang_thanh_toan')
+                    .insert({
+                        table_index: 1,
+                        noi_dung: newRowObj.noiDung,
+                        so_tien: newRowObj.soTien,
+                        thoi_gian: newRowObj.thoiGian,
+                        ghi_chu: buildThanhToanDbNote(newRowObj, 0)
+                    })
+                    .select('*')
+                    .single();
+
+                if (!error && data) {
+                    tbl.rows.push(parseThanhToanRow(data, 0));
+                }
+            } else {
+                existing.isFixed = true;
+                existing.section = tpl.section;
+                existing.autoKey = tpl.autoKey || '';
+                if (existing.autoKey && !existing.isManual && Number(existing.soTien) !== autoVal) {
+                    existing.soTien = autoVal;
+                    await supabaseClient
+                        .from('bang_thanh_toan')
+                        .update({ so_tien: autoVal })
+                        .eq('id', existing.id);
+                }
+            }
+        }
+    } finally {
+        dangKhoiTaoBac5 = false;
+    }
+}
 
                 async function saveLocalStorage() {
             sortRoomsAlphabetically();
@@ -936,8 +1005,6 @@
                         coc_note: r.cocNote || '',
                         show_note: r.showNote,
                         coc_nhan: r.cocNhan,
-                        ngay_vao: r.ngayVao || '',
-                        ngay_di: r.ngayDi || '',
                         da_thu_money: r.daThuMoney,
 			tien_thieu_money: r.tienThieuMoney || 0,
                         lsgd_note: r.lsgdNote || '',
@@ -1212,6 +1279,106 @@
             });
             return sum;
         }
+
+	const BAC5_FIXED_TEMPLATES = [
+    { section: 'A_I',   isFixed: true, autoKey: '',         isManual: true,  noiDung: 'I. Chốt chuyển tháng [.../...]', soTien: 0 },
+    { section: 'B_I',   isFixed: true, autoKey: 'phong',    isManual: false, noiDung: '1. Tiền phòng',                 soTien: 0 },
+    { section: 'B_I',   isFixed: true, autoKey: 'internet', isManual: false, noiDung: '2. Tiền internet',               soTien: 0 },
+    { section: 'B_I',   isFixed: true, autoKey: 'dien',     isManual: false, noiDung: '3. Tiền điện',                  soTien: 0 },
+    { section: 'B_I',   isFixed: true, autoKey: 'nuoc',     isManual: false, noiDung: '4. Tiền nước',                  soTien: 0 },
+    { section: 'B_I',   isFixed: true, autoKey: 'rac',      isManual: false, noiDung: '5. Tiền rác',                   soTien: 0 },
+    { section: 'B_I',   isFixed: true, 			    isManual: false, noiDung: '6. Tiền khác',                   soTien: 0 }
+];
+
+function getBac5ManualMap() {
+    try {
+        return JSON.parse(localStorage.getItem('bac5_manual_rows') || '{}');
+    } catch (e) {
+        return {};
+    }
+}
+
+function setBac5ManualFlag(rowId, isManual) {
+    if (!rowId) return;
+    const map = getBac5ManualMap();
+    if (isManual) map[rowId] = true;
+    else delete map[rowId];
+    localStorage.setItem('bac5_manual_rows', JSON.stringify(map));
+}
+
+function getKhuCDItemTotal(itemKey) {
+    const roomsCD = db.rooms.filter(r => r.khu === 'C' || r.khu === 'D');
+    let sum = 0;
+    roomsCD.forEach(r => {
+        const calc = calcRoomTotals(r);
+        if (itemKey === 'phong') sum += calc.pPhong;
+        else if (itemKey === 'internet') sum += calc.pNet;
+        else if (itemKey === 'dien') sum += calc.pDien;
+        else if (itemKey === 'nuoc') sum += calc.pNuoc;
+        else if (itemKey === 'rac') sum += calc.pRac;
+    });
+    return sum;
+}
+
+function parseThanhToanRow(rawRow, tableIndex) {
+    const rawNote = rawRow.ghiChu !== undefined ? rawRow.ghiChu : (rawRow.ghi_chu || '');
+    const noiDung = rawRow.noiDung !== undefined ? rawRow.noiDung : (rawRow.noi_dung || '');
+    const soTien = Number(rawRow.soTien !== undefined ? rawRow.soTien : rawRow.so_tien) || 0;
+    const thoiGian = rawRow.thoiGian !== undefined ? rawRow.thoiGian : (rawRow.thoi_gian || '');
+
+    let meta = { sec: '', fix: false, key: '', man: false };
+    let cleanNote = String(rawNote);
+
+    const match = cleanNote.match(/^\[META:([^\]]+)\](.*)$/);
+    if (match) {
+        cleanNote = match[2] || '';
+        match[1].split('|').forEach(part => {
+            const [k, v] = part.split(':');
+            if (k === 'SEC') meta.sec = v || '';
+            if (k === 'FIX') meta.fix = v === '1';
+            if (k === 'KEY') meta.key = v || '';
+            if (k === 'MAN') meta.man = v === '1';
+        });
+    }
+
+    if (tableIndex === 0 && !meta.sec) {
+        const tpl = BAC5_FIXED_TEMPLATES.find(t => t.noiDung === noiDung);
+        if (tpl) {
+            meta.sec = tpl.section;
+            meta.fix = true;
+            meta.key = tpl.autoKey || '';
+        } else {
+            meta.sec = 'B_II';
+        }
+    }
+
+    const manualMap = getBac5ManualMap();
+    const isManual = tableIndex === 0
+        ? (Boolean(manualMap[rawRow.id]) || meta.man || (!meta.key && meta.fix))
+        : false;
+
+    return {
+        id: rawRow.id,
+        noiDung,
+        soTien,
+        thoiGian,
+        ghiChu: cleanNote,
+        section: meta.sec || 'B_II',
+        isFixed: Boolean(meta.fix),
+        autoKey: meta.key || '',
+        isManual
+    };
+}
+
+function buildThanhToanDbNote(rowObj, tableIndex) {
+    const cleanNote = rowObj.ghiChu || '';
+    if (tableIndex !== 0) return cleanNote;
+    const sec = rowObj.section || 'B_II';
+    const fix = rowObj.isFixed ? '1' : '0';
+    const key = rowObj.autoKey || '';
+    const man = rowObj.isManual ? '1' : '0';
+    return `[META:SEC:${sec}|FIX:${fix}|KEY:${key}|MAN:${man}]${cleanNote}`;
+}
            
         function updateLsgdKhuSelectOptions() {
             const selectKhu = document.getElementById('filter-lsgd-khu');
@@ -1451,6 +1618,7 @@
                         <td id="room-total-${r.id}" class="p-2.5 text-right font-bold text-emerald-700 text-sm whitespace-nowrap">
                             ${formatNumber(calc.tongCong)} đ
                         </td>
+
                         <td class="p-2.5 text-center">
                             <button onclick="toggleRoomNote('${r.id}')" 
                                 class="p-1.5 rounded-lg transition ${
@@ -1747,7 +1915,6 @@
                 container.appendChild(section);
             });
         
-
             updateLsgdKhuSelectOptions();
         }
 
@@ -1828,6 +1995,217 @@ async function updateLsgdTienThieuDocLap(id, val) {
             renderThanhToan();
         }
 
+	function getBac5SectionSums(table) {
+    const sums = { A: 0, B: 0, C: 0 };
+    (table.rows || []).forEach(r => {
+        const val = Number(r.soTien) || 0;
+        const sec = r.section || 'B_II';
+        if (sec.startsWith('A')) sums.A += val;
+        else if (sec.startsWith('B')) sums.B += val;
+        else if (sec.startsWith('C')) sums.C += val;
+    });
+    return sums;
+}
+
+	function renderBac5RowHtml(row, rowIndex, displayStt) {
+    const isAutoMode = Boolean(row.autoKey && !row.isManual);
+    const isEditedAuto = Boolean(row.autoKey && row.isManual);
+    const canDeleteRow = !row.isFixed;
+
+    return `
+        <tr class="hover:bg-slate-50/90 transition">
+            <td class="p-2.5 text-center font-bold text-slate-400 text-xs">${displayStt}</td>
+            <td class="p-2.5">
+                <input type="text" value="${row.noiDung || ''}"
+                    onchange="updateThanhToanRow3(0, ${rowIndex}, 'noiDung', this.value)"
+                    placeholder="Nhập nội dung..."
+                    class="w-full px-2.5 py-1.5 border rounded bg-white text-xs ${row.isFixed ? 'font-semibold text-slate-800' : 'text-slate-700'}">
+            </td>
+            <td class="p-2.5">
+                <div class="flex items-center gap-1">
+                    <input type="text"
+                        value="${formatNumber(row.soTien)}"
+                        onfocus="if(parseNumber(this.value)===0) this.value='';"
+                        onblur="this.value = formatNumber(db.thanhToanTables[0].rows[${rowIndex}].soTien);"
+                        onchange="updateThanhToanRow3(0, ${rowIndex}, 'soTien', this.value)"
+                        class="w-full px-2.5 py-1.5 border rounded text-right font-mono text-xs font-bold ${isAutoMode ? 'bg-emerald-50/70 border-emerald-200 text-emerald-800' : 'bg-white text-slate-800'}"
+                        title="${isAutoMode ? 'Đang tự động đồng bộ Khu C + D (gõ số để nhập tay)' : 'Nhập số tiền'}">
+                    ${isEditedAuto ? `
+                        <button type="button" onclick="resetBac5AutoRow('${row.id}')"
+                            class="px-1.5 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-800 rounded text-[11px] shrink-0 transition"
+                            title="Khôi phục tự động đồng bộ từ Khu C + D">
+                            <i class="fa-solid fa-rotate-left"></i>
+                        </button>
+                    ` : ''}
+                </div>
+            </td>
+            <td class="p-2.5">
+                <input type="text" value="${row.thoiGian || ''}"
+                    onchange="updateThanhToanRow3(0, ${rowIndex}, 'thoiGian', this.value)"
+                    placeholder="dd/mm/yyyy"
+                    class="w-full px-2.5 py-1.5 border rounded bg-white text-xs text-center">
+            </td>
+            <td class="p-2.5">
+                <input type="text" value="${row.ghiChu || ''}"
+                    onchange="updateThanhToanRow3(0, ${rowIndex}, 'ghiChu', this.value)"
+                    placeholder="Ghi chú..."
+                    class="w-full px-2.5 py-1.5 border rounded bg-white text-xs">
+            </td>
+            <td class="p-2.5 text-center">
+                ${canDeleteRow ? `
+                    <button type="button" onclick="xoaHangThanhToan3(0, ${rowIndex})"
+                        class="text-rose-400 hover:text-rose-600 text-xs px-2 py-1" title="Xóa dòng">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                ` : `<span class="text-[10px] text-slate-300 select-none" title="Dòng cố định">—</span>`}
+            </td>
+        </tr>
+    `;
+}
+
+	function renderBac5ChaCard(table, grandTotal, grandTotalColorClass) {
+    const sums = getBac5SectionSums(table);
+    const fmtSum = (val) => {
+        const cls = val < 0 ? 'text-rose-600' : 'text-emerald-700';
+        return `<span class="font-black text-sm ${cls}">${formatNumber(val)} đ</span>`;
+    };
+
+    const indexedRows = table.rows.map((r, idx) => ({ row: r, idx }));
+    const groupAI = indexedRows.filter(x => (x.row.section || 'B_II') === 'A_I');
+    const groupBI = indexedRows.filter(x => (x.row.section || 'B_II') === 'B_I');
+    const groupBII = indexedRows.filter(x => (x.row.section || 'B_II') === 'B_II');
+    const groupCI = indexedRows.filter(x => (x.row.section || 'B_II') === 'C_I');
+    const groupCII = indexedRows.filter(x => (x.row.section || 'B_II') === 'C_II');
+
+    let sttCounter = 0;
+    const renderGroupRows = (arr, emptyText) => {
+        if (!arr.length) {
+            return `<tr><td colspan="6" class="p-3 text-center text-slate-400 italic text-xs">${emptyText}</td></tr>`;
+        }
+        return arr.map(x => renderBac5RowHtml(x.row, x.idx, ++sttCounter)).join('');
+    };
+
+    const renderAddBtn = (secCode, label) => `
+        <button type="button" onclick="themHangThanhToan3(0, event, '${secCode}')"
+            class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-3 py-1 rounded-lg text-xs transition inline-flex items-center gap-1 shadow-xs">
+            <i class="fa-solid fa-plus"></i> ${label}
+        </button>
+    `;
+
+    return `
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-6">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-emerald-50 p-4 rounded-xl border border-emerald-200">
+                <div>
+                    <h2 class="text-lg font-bold text-emerald-900 flex items-center gap-2">
+                        <i class="fa-solid fa-file-invoice-dollar"></i> ${table.title}
+                    </h2>
+                    <p class="text-xs text-emerald-700">Phân nhóm A – B – C, tự động đồng bộ Khu C + D (cho phép sửa tay & bấm ↻ khôi phục)</p>
+                </div>
+                <div class="text-right">
+                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Tổng Số Tiền Bàn Giao</span>
+                    <span class="text-2xl font-black ${grandTotalColorClass}">${formatNumber(grandTotal)} đ</span>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto rounded-xl border border-slate-200">
+                <table class="w-full min-w-[820px] border-collapse text-sm">
+                    <thead class="bg-slate-100 text-slate-700 font-semibold border-b border-slate-200">
+                        <tr>
+                            <th class="p-3 w-12 text-center">STT</th>
+                            <th class="p-3 w-[34%] text-left">Nội Dung</th>
+                            <th class="p-3 w-[20%] text-right">Số tiền (đồng)</th>
+                            <th class="p-3 w-[14%] text-center">Thời Gian</th>
+                            <th class="p-3 w-[20%] text-left">Ghi Chú</th>
+                            <th class="p-3 w-12 text-center">Xóa</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200">
+                        <tr class="bg-slate-100/90">
+                            <td colspan="2" class="p-2.5 font-black text-slate-900 text-sm">A. Chốt chuyển tháng trước</td>
+                            <td class="p-2.5 text-right">${fmtSum(sums.A)}</td>
+                            <td colspan="3" class="p-2.5"></td>
+                        </tr>
+                        ${renderGroupRows(groupAI, 'Chưa có dòng chốt chuyển tháng trước')}
+
+                        <tr class="bg-slate-100/90">
+                            <td colspan="2" class="p-2.5 font-black text-slate-900 text-sm">B. Tổng thu</td>
+                            <td class="p-2.5 text-right">${fmtSum(sums.B)}</td>
+                            <td colspan="3" class="p-2.5"></td>
+                        </tr>
+                        <tr class="bg-emerald-50/40">
+                            <td colspan="6" class="px-4 py-2 font-bold text-slate-800 text-xs">I. Các khoản thu từ khu CD</td>
+                        </tr>
+                        ${renderGroupRows(groupBI, 'Đang tải các mục khu CD...')}
+                        <tr class="bg-emerald-50/40">
+                            <td colspan="6" class="px-4 py-2 font-bold text-slate-800 text-xs">II. Các khoản thu khác</td>
+                        </tr>
+                        ${renderGroupRows(groupBII, 'Chưa có khoản thu khác (bấm Thêm dòng nếu cần)')}
+                        <tr class="bg-slate-50/50">
+                            <td colspan="6" class="px-4 py-1.5 text-right">${renderAddBtn('B_II', 'Thêm dòng')}</td>
+                        </tr>
+
+                        <tr class="bg-slate-100/90">
+                            <td colspan="2" class="p-2.5 font-black text-slate-900 text-sm">C. Tổng chi</td>
+                            <td class="p-2.5 text-right">${fmtSum(sums.C)}</td>
+                            <td colspan="3" class="p-2.5"></td>
+                        </tr>
+                        <tr class="bg-rose-50/40">
+                            <td colspan="6" class="px-4 py-2 font-bold text-slate-800 text-xs">I. Chi phí cố định mỗi tháng</td>
+                        </tr>
+                        ${renderGroupRows(groupCI, 'Chưa có chi phí cố định (bấm Thêm dòng nếu cần)')}
+                        <tr class="bg-slate-50/50">
+                            <td colspan="6" class="px-4 py-1.5 text-right">${renderAddBtn('C_I', 'Thêm dòng')}</td>
+                        </tr>
+                        <tr class="bg-rose-50/40">
+                            <td colspan="6" class="px-4 py-2 font-bold text-slate-800 text-xs">II. Chi phí khác</td>
+                        </tr>
+                        ${renderGroupRows(groupCII, 'Chưa có chi phí khác (bấm Thêm dòng nếu cần)')}
+                        <tr class="bg-slate-50/50">
+                            <td colspan="6" class="px-4 py-1.5 text-right">${renderAddBtn('C_II', 'Thêm dòng')}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="flex flex-wrap justify-end items-center gap-3">
+                <button type="button" onclick="xoaTatCaThanhToan3(0)" class="bg-rose-50 hover:bg-rose-100 text-rose-700 font-medium px-4 py-2.5 rounded-lg text-sm transition border border-rose-200 flex items-center gap-2">
+                    <i class="fa-solid fa-trash-can"></i> Xóa Các Dòng Thêm
+                </button>
+                <button type="button" onclick="luuLichSuThang3(0)" class="bg-emerald-600 hover:bg-emerald-700 text-white font-medium px-5 py-2.5 rounded-lg text-sm transition shadow-md flex items-center gap-2">
+                    <i class="fa-solid fa-floppy-disk"></i> Lưu Lịch Sử Bảng Này
+                </button>
+            </div>
+        </div>
+    `;
+}	
+
+	async function resetBac5AutoRow(rowId) {
+    const tbl = db.thanhToanTables[0];
+    if (!tbl) return;
+    const row = tbl.rows.find(r => String(r.id) === String(rowId));
+    if (!row || !row.autoKey) return;
+
+    const autoVal = getKhuCDItemTotal(row.autoKey);
+    row.isManual = false;
+    row.soTien = autoVal;
+    setBac5ManualFlag(row.id, false);
+    renderThanhToan();
+
+    try {
+        const { error } = await supabaseClient
+            .from('bang_thanh_toan')
+            .update({
+                so_tien: autoVal,
+                ghi_chu: buildThanhToanDbNote(row, 0)
+            })
+            .eq('id', row.id);
+        if (error) throw error;
+    } catch (err) {
+        console.error("Lỗi reset dòng tự động BÁC5, CHA:", err);
+        showAlert("Lỗi", "Không thể khôi phục số tự động trên Supabase!", false);
+    }
+}
+
         function renderThanhToan() {
             const wrapper = document.getElementById('thanh-toan-tables-wrapper');
             if (!wrapper) return;
@@ -1877,6 +2255,10 @@ async function updateLsgdTienThieuDocLap(id, val) {
 
             const card = document.createElement('div');
             card.className = "bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-6";
+
+	    if (tIndex === 0) {
+    		card.innerHTML = renderBac5ChaCard(table, grandTotal, grandTotalColorClass);
+	} else {
 
             let rowsHtml = '';
             table.rows.forEach((row, index) => {
@@ -1984,7 +2366,7 @@ async function updateLsgdTienThieuDocLap(id, val) {
                     </div>
                 </div>
             `;
-
+	}
             wrapper.appendChild(card);
 
             // Khôi phục vị trí cuộn SAU khi vẽ lại bảng
@@ -2036,42 +2418,75 @@ async function updateLsgdTienThieuDocLap(id, val) {
             }
         }
 
-        async function themHangThanhToan3(tIndex, event) {
-            if (event) event.preventDefault();
-            if (dangXuLyThanhToan) return;
-            dangXuLyThanhToan = true;
+        async function themHangThanhToan3(tIndex, event, sectionCode = 'B_II') {
+    if (event) event.preventDefault();
+    if (dangXuLyThanhToan) return;
+    dangXuLyThanhToan = true;
 
-            try {
-                const newRowData = {
-                    table_index: tIndex,
-                    noi_dung: '',
-                    so_tien: 0,
-                    thoi_gian: getCurrentDateDDMMYYYY(),
-                    ghi_chu: ''
-                };
+    try {
+        const targetSection = tIndex === 0 ? sectionCode : 'B_II';
+        const rowDraft = {
+            noiDung: '',
+            soTien: 0,
+            thoiGian: getCurrentDateDDMMYYYY(),
+            ghiChu: '',
+            section: targetSection,
+            isFixed: false,
+            autoKey: '',
+            isManual: true
+        };
 
-                const { data, error } = await supabaseClient
-                    .from('bang_thanh_toan')
-                    .insert(newRowData)
-                    .select('*')
-                    .single();
+        const { data, error } = await supabaseClient
+            .from('bang_thanh_toan')
+            .insert({
+                table_index: tIndex + 1,
+                noi_dung: rowDraft.noiDung,
+                so_tien: rowDraft.soTien,
+                thoi_gian: rowDraft.thoiGian,
+                ghi_chu: buildThanhToanDbNote(rowDraft, tIndex)
+            })
+            .select('*')
+            .single();
 
-                if (error) throw error;
+        if (error) throw error;
 
-                db.thanhToanTables[tIndex].rows.push({
-                    id: data.id,
-                    noiDung: data.noi_dung,
-                    soTien: data.so_tien,
-                    thoiGian: data.thoi_gian,
-                    ghiChu: data.ghi_chu || ''
-                });
-                renderThanhToan();
-            } catch (err) {
-                console.error("Lỗi thêm dòng thanh toán:", err);
-                showAlert("Lỗi", "Không thể thêm hàng mới lên Supabase!", false);
-            } finally {
-                dangXuLyThanhToan = false;
-            }
+        db.thanhToanTables[tIndex].rows.push(parseThanhToanRow(data, tIndex));
+        renderThanhToan();
+    } catch (err) {
+        console.error("Lỗi thêm dòng thanh toán:", err);
+        showAlert("Lỗi", "Không thể thêm hàng mới lên Supabase!", false);
+    } finally {
+        dangXuLyThanhToan = false;
+    }
+}
+
+        const dangLuuOThanhToan = new Set();
+
+        function capNhatTongBac5TaiCho() {
+            const tbl = db.thanhToanTables[0];
+            if (!tbl) return;
+            const sums = getBac5SectionSums(tbl);
+            const grandTotal = sums.A + sums.B + sums.C;
+            const wrapper = document.getElementById('thanh-toan-tables-wrapper');
+            if (!wrapper) return;
+
+            const setColoredText = (el, val) => {
+                if (!el) return;
+                el.textContent = `${formatNumber(val)} đ`;
+                el.classList.toggle('text-rose-600', val < 0);
+                el.classList.toggle('text-emerald-700', val >= 0);
+            };
+
+            const secRows = wrapper.querySelectorAll('tbody > tr.bg-slate-100\\/90');
+            if (secRows[0]) setColoredText(secRows[0].children[1]?.querySelector('span'), sums.A);
+            if (secRows[1]) setColoredText(secRows[1].children[1]?.querySelector('span'), sums.B);
+            if (secRows[2]) setColoredText(secRows[2].children[1]?.querySelector('span'), sums.C);
+
+            const grandEl = wrapper.querySelector('.text-2xl.font-black');
+            setColoredText(grandEl, grandTotal);
+
+            const activeSubBtnSpan = wrapper.querySelector('.flex.overflow-x-auto button.bg-emerald-600 span:last-child');
+            if (activeSubBtnSpan) activeSubBtnSpan.textContent = `${formatNumber(grandTotal)}đ`;
         }
 
         async function updateThanhToanRow3(tIndex, index, field, val) {
@@ -2088,60 +2503,118 @@ async function updateLsgdTienThieuDocLap(id, val) {
             if (!colName) return;
 
             const newVal = field === 'soTien' ? parseNumber(val) : val;
+            const prevVal = row[field];
+            const prevManual = row.isManual;
+
+            if (newVal === prevVal) return;
+
+            const lockKey = `${row.id}_${field}`;
+            if (dangLuuOThanhToan.has(lockKey)) return;
+            dangLuuOThanhToan.add(lockKey);
+
+            row[field] = newVal;
+            const updatePayload = {
+                [colName]: field === 'ghiChu' ? buildThanhToanDbNote(row, tIndex) : newVal
+            };
+
+            if (tIndex === 0 && field === 'soTien' && row.autoKey) {
+                row.isManual = true;
+                setBac5ManualFlag(row.id, true);
+                updatePayload.ghi_chu = buildThanhToanDbNote(row, 0);
+            }
+
+            if (tIndex === 0) {
+                if (field === 'soTien' && row.autoKey) {
+                    renderThanhToan();
+                } else {
+                    capNhatTongBac5TaiCho();
+                }
+            } else {
+                renderThanhToan();
+            }
 
             try {
                 const { error } = await supabaseClient
                     .from('bang_thanh_toan')
-                    .update({ [colName]: newVal })
+                    .update(updatePayload)
                     .eq('id', row.id);
 
                 if (error) throw error;
-
-                row[field] = newVal;
-                renderThanhToan();
             } catch (err) {
+                row[field] = prevVal;
+                row.isManual = prevManual;
                 console.error("Lỗi cập nhật dòng thanh toán:", err);
+                renderThanhToan();
                 showAlert("Lỗi", "Không thể lưu thay đổi lên Supabase!", false);
+            } finally {
+                dangLuuOThanhToan.delete(lockKey);
             }
         }
 
         async function xoaHangThanhToan3(tIndex, index) {
-            const row = db.thanhToanTables[tIndex]?.rows[index];
-            if (!row) return;
+    const row = db.thanhToanTables[tIndex]?.rows[index];
+    if (!row) return;
+    if (tIndex === 0 && row.isFixed) {
+        showAlert("Thông báo", "Không thể xóa dòng cố định của bảng BÁC5, CHA!", false);
+        return;
+    }
 
-            try {
-                if (row.id) {
-                    const { error } = await supabaseClient
-                        .from('bang_thanh_toan')
-                        .delete()
-                        .eq('id', row.id);
-                    if (error) throw error;
-                }
-                db.thanhToanTables[tIndex].rows.splice(index, 1);
-                renderThanhToan();
-            } catch (err) {
-                console.error("Lỗi xóa dòng thanh toán:", err);
-                showAlert("Lỗi", "Không thể xóa dòng này trên Supabase!", false);
-            }
+    try {
+        if (row.id) {
+            const { error } = await supabaseClient
+                .from('bang_thanh_toan')
+                .delete()
+                .eq('id', row.id);
+            if (error) throw error;
         }
+        db.thanhToanTables[tIndex].rows.splice(index, 1);
+        renderThanhToan();
+    } catch (err) {
+        console.error("Lỗi xóa dòng thanh toán:", err);
+        showAlert("Lỗi", "Không thể xóa dòng này trên Supabase!", false);
+    }
+}
 
-        async function xoaTatCaThanhToan3(tIndex) {
-            if (!confirm(`Bạn có chắc chắn muốn xóa toàn bộ dữ liệu của Bảng này không?`)) return;
-            try {
-                const { error } = await supabaseClient
+async function xoaTatCaThanhToan3(tIndex) {
+    if (tIndex === 0) {
+        if (!confirm("Xóa tất cả các dòng thêm tay và đưa các mục Khu C + D về số tự động?")) return;
+        const customRows = db.thanhToanTables[0].rows.filter(r => !r.isFixed && r.id);
+        for (const r of customRows) {
+            await supabaseClient.from('bang_thanh_toan').delete().eq('id', r.id);
+        }
+        db.thanhToanTables[0].rows = db.thanhToanTables[0].rows.filter(r => r.isFixed);
+        for (const r of db.thanhToanTables[0].rows) {
+            if (r.autoKey) {
+                r.isManual = false;
+                r.soTien = getKhuCDItemTotal(r.autoKey);
+                setBac5ManualFlag(r.id, false);
+                await supabaseClient
                     .from('bang_thanh_toan')
-                    .delete()
-                    .eq('table_index', tIndex);
-                if (error) throw error;
-
-                db.thanhToanTables[tIndex].rows = [];
-                renderThanhToan();
-                showAlert("Đã Xóa", `Bảng ${tIndex + 1} đã được làm trống.`);
-            } catch (err) {
-                console.error("Lỗi xóa bảng thanh toán:", err);
-                showAlert("Lỗi", "Không thể xóa bảng trên Supabase!", false);
+                    .update({ so_tien: r.soTien, ghi_chu: buildThanhToanDbNote(r, 1) })
+                    .eq('id', r.id);
             }
         }
+        renderThanhToan();
+        showAlert("Đã Xóa", "Đã dọn dòng thêm và khôi phục số tự động cho BÁC5, CHA.");
+        return;
+    }
+
+    if (!confirm("Bạn có chắc chắn muốn xóa toàn bộ dữ liệu của Bảng này không?")) return;
+    try {
+        const { error } = await supabaseClient
+            .from('bang_thanh_toan')
+            .delete()
+            .eq('table_index', tIndex + 1);
+        if (error) throw error;
+
+        db.thanhToanTables[tIndex].rows = [];
+        renderThanhToan();
+        showAlert("Đã Xóa", `Bảng ${tIndex + 1} đã được làm trống.`);
+    } catch (err) {
+        console.error("Lỗi xóa bảng thanh toán:", err);
+        showAlert("Lỗi", "Không thể xóa bảng trên Supabase!", false);
+    }
+}
 
 
         async function luuLichSuThang3(tIndex) {
@@ -2155,12 +2628,13 @@ async function updateLsgdTienThieuDocLap(id, val) {
             const bangName = table.title.split(':')[0] || 'Bảng';
 
             const invoice = {
-                id: Date.now(),
-                monthYear: `${getCurrentMonthYear()} - ${bangName}`,
-                rows: JSON.parse(JSON.stringify(table.rows)),
-                grandTotal: grandTotal,
-                createdAt: getCurrentDateDDMMYYYY()
-            };
+    id: Date.now(),
+    tableIndex: tIndex,
+    monthYear: `${getCurrentMonthYear()} - ${bangName}`,
+    rows: JSON.parse(JSON.stringify(table.rows)),
+    grandTotal: grandTotal,
+    createdAt: getCurrentDateDDMMYYYY()
+};
 
             db.chotThangInvoices.unshift(invoice);
             try {
@@ -2170,40 +2644,382 @@ async function updateLsgdTienThieuDocLap(id, val) {
                     grand_total: invoice.grandTotal,
                     ngay_tao_chuoi: invoice.createdAt
                 });
-                let details = invoice.rows.map(r => ({
-                    invoice_id: invoice.id,
-                    noi_dung: r.noiDung,
-                    so_tien: r.soTien,
-                    thoi_gian: r.thoiGian,
-                    ghi_chu: r.ghiChu || ''
-                }));
+                
+		let details = invoice.rows.map(r => {
+    const secTag = r.section ? `[SEC:${r.section}]` : '';
+    return {
+        invoice_id: invoice.id,
+        noi_dung: r.noiDung,
+        so_tien: r.soTien,
+        thoi_gian: r.thoiGian,
+        ghi_chu: `${secTag}${r.ghiChu || ''}`
+    };
+});		
+
                 await supabaseClient.from('chi_tiet_hoa_don').insert(details);
             } catch(e) {
                 console.error("Lỗi lưu hóa đơn lên Supabase:", e);
             }
 
             await saveLocalStorage();
+            currentChotThangSheet = tIndex === 0 ? 'BAC5_CHA' : 'NHA';
             renderAllTabs();
             switchTab('tab-chot-thang');
             showAlert("Thành Công", `Đã lưu lịch sử tháng của ${table.title} và chuyển sang tab Chốt Tháng!`);
         }
 
-        function renderChotThang() {
+	const CHOT_THANG_SHEETS = [
+    { key: 'BAC5_CHA', label: 'BÁC5, CHA' },
+    { key: 'NHA', label: 'NHÀ' }
+];
+
+let currentChotThangSheet = 'BAC5_CHA';
+
+function switchChotThangSheet(sheetKey) {
+    currentChotThangSheet = sheetKey;
+    renderChotThang();
+}
+
+	function renderBac5InvoiceTableHtml(inv) {
+    const rows = inv.rows || [];
+    const sumByPrefix = (prefix) => rows
+        .filter(r => String(r.section || 'B_II').startsWith(prefix))
+        .reduce((acc, r) => acc + (Number(r.soTien) || 0), 0);
+
+    const sumA = sumByPrefix('A');
+    const sumB = sumByPrefix('B');
+    const sumC = sumByPrefix('C');
+    const grandVal = sumA + sumB + sumC;
+
+    const fmtBigColored = (val) => {
+        const cls = val < 0 ? 'text-rose-600' : 'text-emerald-700';
+        return `<span class="text-base font-black ${cls}">${formatNumber(val)} đ</span>`;
+    };
+
+    const renderMoneyCols = (val, isBigSummary = false) => {
+        const num = Number(val) || 0;
+        const posText = num >= 0 ? `${formatNumber(num)} đ` : '';
+        const negText = num < 0 ? `${formatNumber(num)} đ` : '';
+
+        if (isBigSummary) {
+            return `
+                <td class="p-2.5 text-right">${num >= 0 ? fmtBigColored(num) : ''}</td>
+                <td class="p-2.5 text-right">${num < 0 ? fmtBigColored(num) : ''}</td>
+            `;
+        }
+        return `
+            <td class="p-2.5 text-right text-xs text-slate-900">${posText}</td>
+            <td class="p-2.5 text-right text-xs text-slate-900">${negText}</td>
+        `;
+    };
+
+    const renderDetailRows = (secCode) => rows
+        .filter(r => (r.section || 'B_II') === secCode)
+        .map(r => {
+            const dateStr = r.thoiGian ? `<span class="ml-2 text-[11px] text-slate-400 font-normal">(${r.thoiGian})</span>` : '';
+            const noteStr = r.ghiChu ? `<span class="block text-[11px] text-slate-400">${r.ghiChu}</span>` : '';
+            return `
+                <tr class="border-b border-slate-100">
+                    <td class="p-2.5 text-xs text-slate-800">
+                        <span>${r.noiDung || '—'}</span>${dateStr}${noteStr}
+                    </td>
+                    ${renderMoneyCols(r.soTien, false)}
+                </tr>
+            `;
+        }).join('');
+
+    return `
+        <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+            <table class="w-full border-collapse text-sm">
+                <thead class="bg-slate-50 border-b border-slate-200 text-slate-700">
+                    <tr>
+                        <th class="p-2.5 text-left font-semibold w-[56%]">Nội dung</th>
+                        <th class="p-2.5 text-right font-semibold w-[22%]"></th>
+                        <th class="p-2.5 text-right font-semibold w-[22%]"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr class="bg-slate-100/80 border-b border-slate-200">
+                        <td class="p-2.5 font-black text-slate-900 text-sm">A. Chốt chuyển tháng trước</td>
+                        ${renderMoneyCols(sumA, true)}
+                    </tr>
+                    ${renderDetailRows('A_I')}
+
+                    <tr class="bg-slate-100/80 border-b border-slate-200">
+                        <td class="p-2.5 font-black text-slate-900 text-sm">B. Tổng thu</td>
+                        ${renderMoneyCols(sumB, true)}
+                    </tr>
+                    <tr class="bg-slate-50/60 border-b border-slate-100">
+                        <td colspan="3" class="px-3.5 py-1.5 font-bold text-slate-900 text-xs">I. Các khoản thu từ khu CD</td>
+                    </tr>
+                    ${renderDetailRows('B_I')}
+                    <tr class="bg-slate-50/60 border-b border-slate-100">
+                        <td colspan="3" class="px-3.5 py-1.5 font-bold text-slate-900 text-xs">II. Các khoản thu khác</td>
+                    </tr>
+                    ${renderDetailRows('B_II')}
+
+                    <tr class="bg-slate-100/80 border-b border-slate-200">
+                        <td class="p-2.5 font-black text-slate-900 text-sm">C. Tổng chi</td>
+                        ${renderMoneyCols(sumC, true)}
+                    </tr>
+                    <tr class="bg-slate-50/60 border-b border-slate-100">
+                        <td colspan="3" class="px-3.5 py-1.5 font-bold text-slate-900 text-xs">I. Chi phí cố định mỗi tháng</td>
+                    </tr>
+                    ${renderDetailRows('C_I')}
+                    <tr class="bg-slate-50/60 border-b border-slate-100">
+                        <td colspan="3" class="px-3.5 py-1.5 font-bold text-slate-900 text-xs">II. Chi phí khác</td>
+                    </tr>
+                    ${renderDetailRows('C_II')}
+
+                    <tr class="bg-slate-100 border-t-2 border-slate-300">
+                        <td class="p-3 font-black text-slate-900 text-sm">Tổng số tiền bàn giao</td>
+                        <td colspan="2" class="p-3 text-right">${fmtBigColored(grandVal)}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    `;
+}	
+
+	function renderChotThangTabsHtml() {
+    return `
+        <div class="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3 mb-4">
+            ${CHOT_THANG_SHEETS.map(tab => {
+                const active = currentChotThangSheet === tab.key;
+                const cls = active
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200';
+                return `
+                    <button type="button" onclick="switchChotThangSheet('${tab.key}')"
+                        class="px-4 py-2 rounded-xl text-sm font-semibold transition ${cls}">
+                        ${tab.label}
+                    </button>
+                `;
+            }).join('')}
+        </div>
+    `;
+}
+
+        function buildChotThangPdfHtml(inv) {
+    const isBac5 = Number(inv.tableIndex) === 0 || String(inv.monthYear || '').toUpperCase().includes('BẢNG CD') || String(inv.monthYear || '').toUpperCase().includes('BÁC5');
+
+    let bodyTableHtml = '';
+    if (isBac5) {
+        const rows = inv.rows || [];
+        const sumByPrefix = (prefix) => rows
+            .filter(r => String(r.section || 'B_II').startsWith(prefix))
+            .reduce((acc, r) => acc + (Number(r.soTien) || 0), 0);
+
+        const sumA = sumByPrefix('A');
+        const sumB = sumByPrefix('B');
+        const sumC = sumByPrefix('C');
+        const grandVal = sumA + sumB + sumC;
+
+        const fmtBig = (val) => {
+            const color = val < 0 ? '#dc2626' : '#15803d';
+            return `<span style="font-size:13px;font-weight:800;color:${color};">${formatNumber(val)} đ</span>`;
+        };
+
+        const moneyCells = (val, isBig = false) => {
+            const num = Number(val) || 0;
+            const pos = num >= 0 ? `${formatNumber(num)} đ` : '';
+            const neg = num < 0 ? `${formatNumber(num)} đ` : '';
+            if (isBig) {
+                return `
+                    <td style="text-align:right;padding:7px 10px;">${num >= 0 ? fmtBig(num) : ''}</td>
+                    <td style="text-align:right;padding:7px 10px;">${num < 0 ? fmtBig(num) : ''}</td>
+                `;
+            }
+            return `
+                <td style="text-align:right;padding:6px 10px;color:#0f172a;font-size:11.5px;">${pos}</td>
+                <td style="text-align:right;padding:6px 10px;color:#0f172a;font-size:11.5px;">${neg}</td>
+            `;
+        };
+
+        const detailRows = (secCode) => rows
+            .filter(r => (r.section || 'B_II') === secCode)
+            .map(r => {
+                const dateHtml = r.thoiGian ? `<span style="color:#94a3b8;font-size:10.5px;margin-left:6px;">(${r.thoiGian})</span>` : '';
+                const noteHtml = r.ghiChu ? `<div style="color:#64748b;font-size:10.5px;margin-top:2px;">${r.ghiChu}</div>` : '';
+                return `
+                    <tr>
+                        <td style="padding:6px 10px;color:#0f172a;font-size:11.5px;">${r.noiDung || '—'}${dateHtml}${noteHtml}</td>
+                        ${moneyCells(r.soTien, false)}
+                    </tr>
+                `;
+            }).join('');
+
+        bodyTableHtml = `
+            <table style="width:100%;border-collapse:collapse;">
+                <thead>
+                    <tr>
+                        <th style="width:56%;text-align:left;padding:7px 10px;background:#f8fafc;color:#0f172a;">Nội dung</th>
+                        <th style="width:22%;text-align:right;padding:7px 10px;background:#f8fafc;"></th>
+                        <th style="width:22%;text-align:right;padding:7px 10px;background:#f8fafc;"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr style="background:#f1f5f9;">
+                        <td style="padding:7px 10px;font-weight:800;color:#0f172a;font-size:12px;">A. Chốt chuyển tháng trước</td>
+                        ${moneyCells(sumA, true)}
+                    </tr>
+                    ${detailRows('A_I')}
+
+                    <tr style="background:#f1f5f9;">
+                        <td style="padding:7px 10px;font-weight:800;color:#0f172a;font-size:12px;">B. Tổng thu</td>
+                        ${moneyCells(sumB, true)}
+                    </tr>
+                    <tr>
+                        <td colspan="3" style="padding:5px 14px;font-weight:700;color:#0f172a;font-size:11.5px;background:#fafafa;">I. Các khoản thu từ khu CD</td>
+                    </tr>
+                    ${detailRows('B_I')}
+                    <tr>
+                        <td colspan="3" style="padding:5px 14px;font-weight:700;color:#0f172a;font-size:11.5px;background:#fafafa;">II. Các khoản thu khác</td>
+                    </tr>
+                    ${detailRows('B_II')}
+
+                    <tr style="background:#f1f5f9;">
+                        <td style="padding:7px 10px;font-weight:800;color:#0f172a;font-size:12px;">C. Tổng chi</td>
+                        ${moneyCells(sumC, true)}
+                    </tr>
+                    <tr>
+                        <td colspan="3" style="padding:5px 14px;font-weight:700;color:#0f172a;font-size:11.5px;background:#fafafa;">I. Chi phí cố định mỗi tháng</td>
+                    </tr>
+                    ${detailRows('C_I')}
+                    <tr>
+                        <td colspan="3" style="padding:5px 14px;font-weight:700;color:#0f172a;font-size:11.5px;background:#fafafa;">II. Chi phí khác</td>
+                    </tr>
+                    ${detailRows('C_II')}
+
+                    <tr style="background:#f1f5f9;border-top:2px solid #94a3b8;">
+                        <td style="padding:8px 10px;font-weight:800;color:#0f172a;font-size:12px;">Tổng số tiền bàn giao</td>
+                        <td colspan="2" style="padding:8px 10px;text-align:right;">${fmtBig(grandVal)}</td>
+                    </tr>
+                </tbody>
+            </table>
+        `;
+    } else {
+        const rowsHtml = (inv.rows || []).map(r => {
+            const val = Number(r.soTien) || 0;
+            const color = val < 0 ? '#dc2626' : '#15803d';
+            const dateHtml = r.thoiGian ? `<span style="color:#94a3b8;font-size:10.5px;margin-left:6px;">(${r.thoiGian})</span>` : '';
+            const noteHtml = r.ghiChu ? `<div style="color:#64748b;font-size:10.5px;margin-top:2px;">Ghi chú: ${r.ghiChu}</div>` : '';
+            return `
+                <tr>
+                    <td style="padding:6px 10px;color:#0f172a;font-size:11.5px;">${r.noiDung || 'Không có nội dung'}${dateHtml}${noteHtml}</td>
+                    <td style="padding:6px 10px;text-align:right;font-weight:700;color:${color};font-size:11.5px;white-space:nowrap;">${formatNumber(val)} đ</td>
+                </tr>
+            `;
+        }).join('');
+
+        bodyTableHtml = `
+            <table style="width:100%;border-collapse:collapse;">
+                <thead>
+                    <tr>
+                        <th style="text-align:left;padding:7px 10px;background:#f8fafc;color:#0f172a;">Nội dung</th>
+                        <th style="text-align:right;padding:7px 10px;background:#f8fafc;color:#0f172a;width:25%;">Số tiền</th>
+                    </tr>
+                </thead>
+                <tbody>${rowsHtml}</tbody>
+            </table>
+        `;
+    }
+
+    const totalColor = Number(inv.grandTotal) < 0 ? '#dc2626' : '#15803d';
+
+    return `
+        <div class="pdf-export-container" style="padding:18px;background:#ffffff;color:#0f172a;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #16a34a;padding-bottom:8px;margin-bottom:14px;">
+                <div>
+                    <div style="font-size:16px;font-weight:800;color:#0f172a;">QUẢN LÝ KHU TRỌ VƯỜN XUÂN</div>
+                    <div style="font-size:12px;font-weight:700;color:#334155;margin-top:3px;">${inv.monthYear || 'Hóa đơn chốt tháng'}</div>
+                </div>
+                <div style="text-align:right;">
+                    <div style="font-size:10.5px;color:#64748b;">Ngày xuất: ${getCurrentDateDDMMYYYY()}</div>
+                    <div style="font-size:13px;font-weight:800;color:${totalColor};margin-top:2px;">Tổng: ${formatNumber(inv.grandTotal)} đ</div>
+                </div>
+            </div>
+            ${bodyTableHtml}
+        </div>
+    `;
+}
+
+		function exportSingleChotThangPdf(invIndex, rawTitle = 'Hoa_don_chot_thang') {
+    const inv = (db.chotThangInvoices || [])[invIndex];
+    if (!inv) {
+        showAlert("Lỗi", "Không tìm thấy hóa đơn để xuất PDF!", false);
+        return;
+    }
+
+    const safeTitle = String(inv.monthYear || rawTitle || 'Hoa_don_chot_thang')
+        .replace(/[\\/:*?"<>|]+/g, '_')
+        .trim();
+
+    const tempHolder = document.createElement('div');
+    tempHolder.style.position = 'fixed';
+    tempHolder.style.left = '-9999px';
+    tempHolder.style.top = '0';
+    tempHolder.style.width = '780px';
+    tempHolder.innerHTML = 
+
+buildChotThangPdfHtml(inv);
+    document.body.appendChild(tempHolder);
+
+    const targetEl = tempHolder.firstElementChild;
+
+    if (typeof html2pdf === 'function') {
+        const opt = {
+            margin: [10, 10, 10, 10],
+            filename: `${safeTitle}.pdf`,
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2, useCORS: true, logging: false },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        };
+        html2pdf().set(opt).from(targetEl).save().then(() => {
+            if (tempHolder.parentNode) tempHolder.parentNode.removeChild(tempHolder);
+        }).catch(() => {
+            if (tempHolder.parentNode) tempHolder.parentNode.removeChild(tempHolder);
+        });
+        return;
+    }
+
+    if (tempHolder.parentNode) tempHolder.parentNode.removeChild(tempHolder);
+}
+
+	function renderChotThang() {
             const container = document.getElementById('chotthang-list-container');
             container.innerHTML = '';
 
-            if (db.chotThangInvoices.length === 0) {
-                container.innerHTML = `<p class="text-center text-slate-400 text-sm py-8">Chưa có hóa đơn chốt tháng nào được lưu.</p>`;
-                return;
-            }
+	    const tabsEl = document.createElement('div');
+    tabsEl.innerHTML = renderChotThangTabsHtml();
+    container.appendChild(tabsEl);
 
-            db.chotThangInvoices.forEach((inv, invIndex) => {
+    const isBac5Sheet = currentChotThangSheet === 'BAC5_CHA';
+    const filteredInvoices = (db.chotThangInvoices || []).filter(inv => {
+        const titleStr = String(inv.monthYear || inv.title || inv.tableName || '').toUpperCase();
+        const isBac5Inv = Number(inv.tableIndex) === 0 || Number(inv.table_index) === 1 || titleStr.includes('BẢNG CD') || titleStr.includes('BÁC5') || titleStr.includes('BAC5');
+        return isBac5Sheet ? isBac5Inv : !isBac5Inv;
+    });
+
+
+    if (filteredInvoices.length === 0) {
+        const emptyEl = document.createElement('p');
+        emptyEl.className = "text-center text-slate-400 text-sm py-8";
+        emptyEl.textContent = `Chưa có hóa đơn chốt tháng nào cho mục ${isBac5Sheet ? 'BÁC5, CHA' : 'NHÀ'}.`;
+        container.appendChild(emptyEl);
+        return;
+    }
+
+            filteredInvoices.forEach((inv, invIndex) => {
                 const wrapper = document.createElement('div');
-                wrapper.className = "bg-slate-50 p-6 rounded-2xl border border-slate-200 space-y-4 shadow-xs";
+
+		wrapper.className = "bg-slate-50 p-6 rounded-2xl border border-slate-200 space-y-4 shadow-xs";
+		wrapper.id = `chotthang-invoice-${invIndex}`;
 
                 let rowsHtml = '';
                 inv.rows.forEach(r => {
                     const soTienVal = Number(r.soTien) || 0;
+
                     const isNeg = soTienVal < 0;
                     // Nếu là số âm thì chuyển sang màu đỏ (rose-600), ngược lại màu xanh (emerald-700)
                     const colorClass = isNeg ? 'text-rose-600 font-bold' : 'text-emerald-700 font-bold';
@@ -2220,6 +3036,10 @@ async function updateLsgdTienThieuDocLap(id, val) {
                     `;
                 });
 
+		const invoiceBodyHtml = isBac5Sheet
+    ? renderBac5InvoiceTableHtml(inv)
+    : `<div class="space-y-1">${rowsHtml}</div>`; 
+
                 // Kiểm tra luôn tổng cộng của hóa đơn nếu âm thì hiển thị màu đỏ
                 const isGrandTotalNeg = Number(inv.grandTotal) < 0;
                 const grandTotalColorClass = isGrandTotalNeg ? 'text-rose-600' : 'text-emerald-700';
@@ -2230,6 +3050,11 @@ async function updateLsgdTienThieuDocLap(id, val) {
                             <button onclick="xoaChotThangInvoice(${invIndex})" class="bg-rose-50 hover:bg-rose-100 text-rose-700 px-3 py-1.5 rounded-lg text-xs font-semibold transition border border-rose-200 flex items-center gap-1.5">
                                 <i class="fa-solid fa-trash-can"></i> Xóa Hóa Đơn
                             </button>
+
+            <button type="button" onclick="exportSingleChotThangPdf(${invIndex}, '${String(inv.monthYear || 'Hoa_don_chot_thang').replace(/'/g, "\\'")}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition shadow-xs flex items-center gap-1.5">
+                <i class="fa-solid fa-file-pdf"></i> Xuất PDF
+            </button>
+
                             <div class="flex items-center gap-2">
                                 <span class="text-xs font-semibold text-slate-600">Tiêu đề tháng:</span>
                                 <input type="text" value="${inv.monthYear}" onchange="updateChotThangTitle(${invIndex}, this.value)" class="w-72 px-2.5 py-1 bg-white border border-slate-300 rounded text-xs font-bold text-slate-800 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
@@ -2239,8 +3064,7 @@ async function updateLsgdTienThieuDocLap(id, val) {
                             <span class="text-lg font-black ${grandTotalColorClass}">Tổng: ${formatNumber(inv.grandTotal)} đ</span>
                         </div>
                     </div>
-                    <div class="space-y-1">
-                        ${rowsHtml}
+                    ${invoiceBodyHtml}
                     </div>
                 `;
                 container.appendChild(wrapper);
