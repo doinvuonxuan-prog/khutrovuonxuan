@@ -1282,12 +1282,12 @@ async function ensureBac5ChaFixedRows() {
 
 	const BAC5_FIXED_TEMPLATES = [
     { section: 'A_I',   isFixed: true, autoKey: '',         isManual: true,  noiDung: 'I. Chốt chuyển tháng [.../...]', soTien: 0 },
-    { section: 'B_I',   isFixed: true, autoKey: 'phong',    isManual: false, noiDung: '1. Tiền phòng',                 soTien: 0 },
+    { section: 'B_I',   isFixed: true, autoKey: 'phong',    isManual: false, noiDung: '1. Tiền phòng',                  soTien: 0 },
     { section: 'B_I',   isFixed: true, autoKey: 'internet', isManual: false, noiDung: '2. Tiền internet',               soTien: 0 },
-    { section: 'B_I',   isFixed: true, autoKey: 'dien',     isManual: false, noiDung: '3. Tiền điện',                  soTien: 0 },
-    { section: 'B_I',   isFixed: true, autoKey: 'nuoc',     isManual: false, noiDung: '4. Tiền nước',                  soTien: 0 },
-    { section: 'B_I',   isFixed: true, autoKey: 'rac',      isManual: false, noiDung: '5. Tiền rác',                   soTien: 0 },
-    { section: 'B_I',   isFixed: true, 			    isManual: false, noiDung: '6. Tổng cọc tháng trước',                   soTien: 0 }
+    { section: 'B_I',   isFixed: true, autoKey: 'dien',     isManual: false, noiDung: '3. Tiền điện',                   soTien: 0 },
+    { section: 'B_I',   isFixed: true, autoKey: 'nuoc',     isManual: false, noiDung: '4. Tiền nước',                   soTien: 0 },
+    { section: 'B_I',   isFixed: true, autoKey: 'rac',      isManual: false, noiDung: '5. Tiền rác',                    soTien: 0 },
+    { section: 'B_I',   isFixed: true, autoKey: 'coc',		isManual: false, noiDung: '6. Tổng cọc nhận',               soTien: 0 }
 ];
 
 function getBac5ManualMap() {
@@ -1307,6 +1307,10 @@ function setBac5ManualFlag(rowId, isManual) {
 }
 
 function getKhuCDItemTotal(itemKey) {
+    if (itemKey === 'coc') {
+        return getKhuTotalCocNhan('C') + getKhuTotalCocNhan('D');
+    }
+
     const roomsCD = db.rooms.filter(r => r.khu === 'C' || r.khu === 'D');
     let sum = 0;
     roomsCD.forEach(r => {
